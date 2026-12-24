@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>팀 일정·계약 관리</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d3fb0">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11131b);--ink:light-dark(#15171e,#eef0f7);--mute:light-dark(#5b6070,#a5abbd);--line:light-dark(#d9dce5,#31364a);--soft:light-dark(#f3f4f8,#1b1f2c);--pen:light-dark(#1d3fb0,#2a4cc4);--pent:light-dark(#1d3fb0,#a3b8ff);--seal:light-dark(#c92a17,#ff8a78);--sealf:#c92a17;--hi:light-dark(#ffe262,#4a3f0c);--card:light-dark(#fff,#191d29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.w{max-width:1240px;margin:auto;padding-left:max(16px,3vw,env(safe-area-inset-left));padding-right:max(16px,3vw,env(safe-area-inset-right))}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.25}h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-weight:500;white-space:nowrap}
+button:hover{border-color:var(--pent)}
+button.p{background:var(--pen);border-color:var(--pen);color:#fff}
+button.d{color:var(--seal)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--pen);margin:0}
+:focus-visible{outline:3px solid var(--pent);outline-offset:2px}
+small,.m{font-size:14px;color:var(--mute)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.tag{font-size:13px;padding:1px 7px;border-radius:4px;background:var(--soft);white-space:nowrap}
+.r{color:var(--seal)}.b{color:var(--pent)}
+.empty{padding:22px 0;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pen);color:#fff}
+header .w{display:flex;align-items:center;gap:8px 24px;min-height:64px}
+header h1{font-size:19px;white-space:nowrap}
+nav{display:flex;gap:4px;align-self:stretch}
+nav a{display:flex;align-items:center;gap:6px;padding:0 14px;color:#fff;text-decoration:none;font-weight:500;border-bottom:4px solid transparent;border-top:4px solid transparent;white-space:nowrap}
+nav a[aria-current]{border-bottom-color:#ffe262}
+nav b{background:#ffe262;color:#15171e;border-radius:10px;font-size:13px;line-height:20px;min-width:20px;padding:0 6px;text-align:center}
+#sync{margin-left:auto;font-size:13px;text-align:right}
+#note{background:var(--soft)}#note .w{padding-block:10px;justify-content:space-between}
+main{padding-block:26px 110px}
+main section>*+*{margin-top:26px}
+@media(max-width:760px){
+ header .w{min-height:52px}
+ nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--pen);display:grid;grid-template-columns:repeat(5,1fr);gap:0;height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+ nav a{justify-content:center;padding:0 2px;font-size:15px;border-top-color:transparent;gap:3px}
+ main{padding-top:20px}
+}
+</style>
+<header><div class="w"><h1>팀 일정·계약 관리</h1>
+<nav aria-label="화면"><a href="#home">현황<b id="badge" hidden></b></a><a href="#calendar">일정</a><a href="#tasks">업무</a><a href="#contracts">계약</a><a href="#data">데이터</a></nav>
+<span id="sync" role="status">불러오는 중</span></div></header>
+<div id="note" hidden><div class="w row"><span id="notet"></span><button id="demoend" data-act="demoend" hidden>예시 끝내기</button></div></div>
+<main class="w">
+
+<style>
+#today{font-size:clamp(30px,4.5vw,44px);line-height:1.1;font-weight:700}
+.alarm{background:var(--hi);border-radius:8px;padding:18px 20px}
+.alarm li{display:grid;grid-template-columns:92px 1fr auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid light-dark(#d9bb2c,#6b5c17)}
+.alarm ul{list-style:none;margin:12px 0 0;padding:0}.alarm .dd{font-size:26px;font-weight:700;line-height:1.1;white-space:nowrap}
+.alarm small{color:inherit}.alarm button{background:var(--bg)}
+.tl{position:relative;border-top:2px solid var(--ink);padding-top:30px}
+.mo{position:absolute;top:0;bottom:0;right:0;left:240px;pointer-events:none}
+.mo i{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);font-style:normal;font-size:13px;color:var(--mute);padding:4px 0 0 5px;white-space:nowrap}
+.mo i.now{border-left:2px solid var(--sealf);z-index:1}
+.tr{display:grid;grid-template-columns:240px 1fr;align-items:center;width:100%;min-height:46px;padding:0;border:0;border-radius:0;background:none;text-align:left;position:relative;white-space:normal}
+.tr>span:first-child{padding-right:14px;line-height:1.25}
+.bar{position:relative;height:24px}
+.bar i{position:absolute;top:0;bottom:0;background:var(--pen);border-radius:3px}
+.bar i.hot{background:var(--sealf)}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:4px;background:#ffe262;outline:1px solid #15171e}
+.bar em{position:absolute;top:0;line-height:24px;font-style:normal;font-size:13px;font-weight:700;color:#fff;padding:0 6px;white-space:nowrap;transform:translateX(-100%)}
+.bar em.out{color:var(--ink);transform:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px 40px}
+.li{display:grid;grid-template-columns:84px 1fr auto;gap:12px;align-items:baseline;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;white-space:normal;font-weight:400}
+.li b{font-weight:500}
+@media(max-width:760px){
+ .two{grid-template-columns:1fr}
+ .alarm{padding:14px 16px}.alarm li{grid-template-columns:76px 1fr}.alarm li .row{grid-column:1/-1}.alarm .row button{flex:auto;padding:0 8px}
+ .mo{left:0}.mo i:nth-child(even):not(.now),.mo i:nth-child(13){font-size:0}.tr{grid-template-columns:1fr;padding:6px 0}.tr>span:first-child{background:var(--bg);justify-self:start;margin-bottom:4px;z-index:2}
+}
+</style>
+<section id="home" hidden>
+<div><p id="today"></p><p id="sum" style="margin-top:8px"></p></div>
+<div id="alarms"></div>
+<div id="tlw"><div class="row sp"><h2>앞으로 12개월 계약 만료</h2><small>막대 끝이 만료일, 노란 표시가 해지통보 마감일</small></div><div class="tl" id="tl" style="margin-top:12px"></div></div>
+<div id="isw" hidden><h2 id="ish"></h2><div id="iss" style="margin-top:10px"></div></div>
+<div class="two"><div><h2>7일 안의 일정</h2><div id="week" style="margin-top:10px"></div></div><div><h2>예정일이 가까운 업무·계획</h2><div id="due" style="margin-top:10px"></div></div></div>
+</section>
+
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-left:1px solid var(--line);border-top:2px solid var(--ink)}
+.cal>*{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cal .h{padding:6px 8px;font-weight:500;font-size:14px}
+.cal button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:104px;padding:6px;border-width:0 1px 1px 0;border-radius:0;text-align:left;font-weight:400;overflow:hidden;vertical-align:top;align-self:stretch}
+.cal button>*{flex:none}
+.cal .n{font-weight:500;line-height:26px;width:26px;text-align:center;margin-bottom:3px}
+.cal .o{opacity:.45}.cal .t .n{background:var(--hi);border-radius:50%}
+.cal [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--pent)}
+.ch{font-size:13px;line-height:20px;margin-top:2px;padding:0 5px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:light-dark(#dfe6ff,#26336b)}
+.ch.k{background:light-dark(#dcdee6,#3a4056)}.ch:not(.c){color:var(--ink)}.ch.c{background:var(--sealf);color:#fff}
+.calw{display:grid;grid-template-columns:1fr 300px;gap:28px}
+@media(max-width:980px){.calw{grid-template-columns:1fr}}
+@media(max-width:600px){.cal button{min-height:58px;padding:3px}.cal .n{margin:auto}.cal .ch{font-size:0;height:6px;margin:3px 4px 0;padding:0}.cal .mr{display:none}.cal .h{padding:4px;text-align:center}}
+</style>
+<section id="calendar" hidden>
+<div class="row sp"><div class="row"><button data-act="mon" data-n="-1" aria-label="이전 달">이전</button><h2 id="calt" style="min-width:120px;text-align:center"></h2><button data-act="mon" data-n="1" aria-label="다음 달">다음</button><button data-act="mon" data-n="0">오늘</button></div><button class="p" data-act="new" data-k="events">일정 추가</button></div>
+<div class="row m"><span class="ch">일정</span><span class="ch k">업무 시작·마감, 계획 예정</span><span class="ch c">계약 만료·통보 마감·유지보수</span></div>
+<div class="calw"><div class="cal" id="cal"></div><div><h2 id="dayt"></h2><div id="day" style="margin-top:10px"></div></div></div>
+</section>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.col{background:var(--soft);border-radius:8px;padding:14px;min-height:220px}.col.over{outline:3px solid var(--pent)}
+.tk{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-top:10px}
+.tk>button{display:block;width:100%;border:0;padding:0;min-height:28px;background:none;text-align:left;white-space:normal;font-weight:500}
+.tk .row{margin-top:6px;gap:6px}.tk select{width:auto;min-height:44px;margin-left:auto;padding:4px 8px}
+.tt td{vertical-align:top}.tt select{width:auto;min-height:40px;padding:4px 6px}.tt td:first-child{width:21%}.tt td.lg{width:46%}
+.tt .g td{background:var(--soft);padding:10px 12px;vertical-align:middle}.tt .g b{font-size:17px}.tt .g .lk{color:var(--ink)}.tt .s1 td:first-child{padding-left:26px}.tt .s2 td:first-child{padding-left:52px}.tt .g0 td{background:light-dark(#e3e8f8,#232a45)}.tt .g1 td{padding-left:26px}.tt .g1 b{font-size:16px;font-weight:500}
+.pl{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed var(--line)}.pt{display:flex;gap:8px;align-items:flex-start}.pt input{flex:none;margin-top:4px}.tt .ad{min-height:30px;border:0;background:none;padding:0;font-size:14px;color:var(--pent);font-weight:400}.tag.is{background:var(--sealf);color:#fff}.ls .tx+.tx{margin-top:4px}
+.tt .tx{display:block;width:100%;border:0;background:none;padding:0;min-height:28px;text-align:left;white-space:pre-line;font-weight:400;font-size:15px;color:inherit}.tt .tx.no{color:var(--mute)}
+.pg{display:inline-block;width:90px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pg i{display:block;height:100%;background:var(--pen)}
+.tt .fold{min-width:44px;padding:0 8px}
+.flt{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:10px}
+@media(max-width:760px){.board{grid-template-columns:1fr}.col{min-height:0}.flt{grid-template-columns:1fr 1fr}.flt>:first-child{grid-column:1/-1}}
+.tf{grid-template-columns:minmax(0,1fr) 140px 130px auto auto}@media(max-width:760px){.tf{grid-template-columns:1fr 1fr}}
+@media(max-width:860px){.stack.tt .pl{grid-template-columns:1fr}.stack.tt .ls{padding-left:28px}.stack.tt .g{padding:0;margin-top:14px}.stack.tt .g td{padding:10px 12px}.stack.tt .g td::before{content:none}.stack.tt td:first-child,.stack.tt td.lg{width:auto}.stack.tt .s1 td:first-child,.stack.tt .s2 td:first-child{padding-left:0}}
+</style>
+<section id="tasks" hidden>
+<div class="flt tf"><input id="tq" type="search" placeholder="업무, 추진계획, 실적 검색" aria-label="업무 검색"><select id="to" aria-label="담당자"></select><select id="ts" aria-label="상태"><option value="">상태 전체</option><option value="open">완료 제외</option><option>할 일</option><option>진행 중</option><option>완료</option></select><button data-act="tview" id="tv"></button><button class="p" data-act="new" data-k="tasks">업무 추가</button></div>
+<div id="ttab"></div><div class="board" id="board"></div>
+</section>
+
+<style>
+.fig{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 48px}.fig b{display:block;font-size:30px;line-height:1.15}
+table{width:100%;border-collapse:collapse;border-top:2px solid var(--ink)}th{font-size:14px;text-align:left;font-weight:500;color:var(--mute)}th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td .lk{border:0;background:none;padding:0;min-height:28px;text-align:left;white-space:normal;color:var(--pent)}
+.off{opacity:.55}
+@media(max-width:860px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute);font-size:14px}.stack td:first-child{padding-left:0}.stack td:first-child::before{content:none}.fig{gap:8px 24px}.fig b{font-size:22px}}
+</style>
+<section id="contracts" hidden>
+<div class="fig" id="fig"></div>
+<div class="flt"><input id="cq" type="search" placeholder="계약명, 거래처, 담당자 검색" aria-label="계약 검색"><select id="cs" aria-label="상태"><option value="open">종료 제외</option><option value="soon">만료 임박·만료</option><option value="maint">유지보수 미체결</option><option value="closed">종료</option><option value="all">전체</option></select><button class="p" data-act="new" data-k="contracts">계약 추가</button></div>
+<div id="clist"></div>
+</section>
+
+<style>
+.dt{display:grid;grid-template-columns:1fr 1fr;gap:32px 48px}.dt .row{margin-top:12px}.dt p{margin-top:6px}
+#drop{border:2px dashed var(--line);border-radius:8px;padding:22px;margin-top:12px}
+#prev{margin-top:14px;background:var(--hi);border-radius:8px;padding:16px}
+@media(max-width:760px){.dt{grid-template-columns:1fr}}
+</style>
+<section id="data" hidden>
+<div class="dt">
+<div><h2>다른 기기로 보내기</h2><p class="m">일정·업무·계약을 모두 담은 데이터 파일을 만듭니다. 받는 기기에서 이 앱을 열고 가져오기를 누르세요.</p><p id="last"></p><div class="row"><button class="p" data-act="json">데이터 파일 저장</button><button data-act="share" id="shareb" hidden>공유로 보내기</button></div>
+<h3 style="margin-top:22px">엑셀용 표</h3><p class="m">엑셀에서 고친 뒤 CSV로 저장해 다시 가져올 수 있습니다. 비어 있을 때 받으면 입력 양식이 됩니다.</p><div class="row"><button data-act="csv" data-k="contracts">계약 CSV</button><button data-act="csv" data-k="tasks">업무 CSV</button><button data-act="csv" data-k="events">일정 CSV</button></div>
+<h3 style="margin-top:22px">휴대폰 캘린더 알람</h3><p class="m">계약별 알람 날짜와 해지통보 마감일을 캘린더 일정으로 받습니다. 휴대폰 캘린더에 추가하면 이 화면을 열지 않아도 알 수 있습니다. 계약을 고치면 다시 받아야 합니다.</p><div class="row"><button data-act="ics">계약 알람 받기 (ICS)</button></div></div>
+<div><h2>가져오기</h2><p class="m">다른 기기에서 보낸 데이터 파일이나 엑셀용 CSV를 고르세요. 저장하기 전에 무엇이 바뀌는지 먼저 보여 드립니다.</p>
+<div id="drop"><input type="file" id="file" aria-label="가져올 파일"><p class="m">여기로 파일을 끌어와도 됩니다.</p></div><div id="prev" hidden></div>
+<h2 style="margin-top:32px">저장 위치</h2><p id="where"></p></div>
+</div></section>
+</main>
+
+<style>
+dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:10px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+.ep{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}.ep>*+*{margin-top:8px}.eh{display:flex;gap:10px}.eh b{line-height:44px}#ed textarea{margin:0;min-height:44px;resize:vertical}#ed .dd2{display:flex;align-items:center;gap:8px;white-space:nowrap}#ed .dd2 input{margin:0;width:150px}
+.el{display:grid;grid-template-columns:145px 86px 1fr auto;gap:6px;align-items:start;background:var(--soft);border-radius:6px;padding:8px}#ed .el input[type=date],#ed .el select{margin:0;padding:8px 6px}.el .ck{grid-column:3;white-space:nowrap}.el>button{grid-column:4;grid-row:1}
+@media(max-width:600px){.el{grid-template-columns:1fr 90px}.el textarea{grid-column:1/-1}.el>button{grid-column:2;grid-row:3}.el .ck{grid-column:1;grid-row:3}}
+dialog form{padding:22px 22px 0}.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.fg label,.fg fieldset{display:block;font-size:14px;font-weight:500}.fg .f{grid-column:1/-1}
+.fg input,.fg select,.fg textarea{margin-top:4px;font-size:16px;font-weight:400}.fg input[type=checkbox]{margin:0}
+.fg .ck{display:flex;align-items:center;gap:8px;min-height:44px}fieldset{border:0;margin:0;padding:0}
+#err{margin-top:12px}.ft{position:sticky;bottom:0;background:var(--bg);padding-block:14px;margin-top:8px}
+#toast{position:fixed;z-index:9;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 16px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);width:max-content}
+#toast button{background:none;border:0;color:inherit;text-decoration:underline;padding:0 4px}
+</style>
+<dialog id="dlg" aria-labelledby="dh"><form id="frm" novalidate><h2 id="dh"></h2><div class="fg" id="fg"></div><div id="hist"></div><div class="fg" id="subs" hidden><label class="f" for="f-subs">하위 업무 한꺼번에 추가 (한 줄에 하나)<textarea id="f-subs" rows="4"></textarea></label></div><p id="err" class="r" role="alert"></p><div class="row ft"><button class="p" type="submit">저장</button><button type="button" data-act="close">취소</button><button type="button" class="d" id="del" data-act="del" style="margin-left:auto">삭제</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<datalist id="people"></datalist>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ---------- 날짜 (모두 현지 시각 기준 YYYY-MM-DD) ----------
+const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const now=()=>iso(new Date()),add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},diff=(a,b)=>Math.round((D(a)-D(b))/864e5);
+const addM=(s,n)=>{const d=D(s),day=d.getDate(),x=new Date(d.getFullYear(),d.getMonth()+n,1);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return iso(x)};
+const WD='일월화수목금토',kd=(s,y)=>{const d=D(s);return(y?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일'},kw=s=>kd(s)+' ('+WD[D(s).getDay()]+')';
+const dday=n=>n===0?'D-day':n>0?'D-'+n:'D+'+-n,won=n=>n===''||n==null?'':Number(n).toLocaleString('ko-KR')+'원';
+const pdate=v=>{const m=String(v??'').trim().match(/^(\d{4})\D{0,2}(\d{1,2})\D{0,2}(\d{1,2})(?!\d)/);if(!m)return'';const s=m[1]+'-'+p2(m[2])+'-'+p2(m[3]);return iso(D(s))===s?s:''};
+// ---------- 항목 정의: [키, 이름, 종류, 옵션] ----------
+const AL=[180,90,60,30,14,7,1],NAME={events:'일정',tasks:'업무',contracts:'계약'},KINDS=Object.keys(NAME);
+const F={
+events:[['title','일정명','text',{req:1}],['date','시작일','date',{req:1}],['end','종료일','date'],['time','시작 시각','time'],['endTime','종료 시각','time'],['cat','구분','cat',['회의','점검','작업','교육','휴가','외근','기타']],['owner','담당자','person'],['place','장소','text'],['repeat','반복','select',['없음','매주','격주','매월','매년']],['until','반복 종료일','date'],['memo','메모','area']],
+tasks:[['title','해야 할 일','text',{req:1}],['parent','상위 업무','parent'],['owner','담당자','person'],['status','상태','select',['할 일','진행 중','완료']],['prio','우선순위','select',['보통','높음','낮음']],['start','시작일','date'],['due','완료 예정일','date'],['doneAt','완료일','date'],['cat','분류','cat',['운영','장애','개발','구매','문서','보안','기타']],['plans','추진계획','plans'],['logs','실적·이슈','logs'],['memo','메모','area']],
+contracts:[['title','계약명','text',{req:1}],['vendor','거래처','text'],['cat','구분','cat',['유지보수','구축','라이선스','IDC·회선','클라우드','임대','용역','기타']],['type','계약 유형','select',['기간 계약','구축 계약']],['start','시작일','date'],['end','만료일','date',{req:1}],['open','오픈(예정)일','date'],['free','무상 유지보수 종료일','date'],['mt','오픈 후 유지보수','select',['계약 예정','필요 없음']],['amount','금액(원)','num'],['cycle','금액 기준','select',['연','월','분기','일시']],['notice','해지통보 기한(만료 며칠 전)','num'],['auto','자동연장','check'],['owner','담당자','person'],['contact','거래처 연락처','text'],['alarms','만료 알람','alarms'],['closed','종료된 계약','check'],['memo','메모','area']]};
+const ST=F.tasks[3][3];
+const yes=v=>v===true||/^(예|y|yes|true|o|1)$/i.test(String(v??'').trim());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+// ---------- 추진계획과 실적·이슈: 할 일 하나에 계획 여러 개, 계획 하나에 실적·이슈 여러 개 ----------
+const OKID=/^[\w-]{1,80}$/,hash=t=>{let h=5381;for(const c of t)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+const bul=x=>x.replace(/^[\s\u302e\u302f·•‣▪◦∙ㆍ・○●□■*-]+/,'').replace(/^\d+[.)]\s+/,'').trim();
+const lines_=t=>{const a=[];for(const l of String(t??'').split(/\r?\n/))if(/^ {3}/.test(l)&&a.length)a[a.length-1]+='\n'+l.slice(3);else if(l.trim())a.push(l);return a};
+const uniq=a=>{const n={};return a.map(x=>{const c=n[x.id]=(n[x.id]||0)+1;return c>1?{...x,id:x.id+'-'+c}:x})};
+// 글로 적힌 내용(예전 버전, 엑셀)을 줄마다 한 건으로. 같은 글은 어느 기기에서 옮겨도 같은 ID가 됨
+const rdP=t=>uniq(lines_(t).map(l=>{let x=bul(l),done='',due='';const m=x.match(/^\[완료\s*([\d-]*)\]\s*/);if(m){done=pdate(m[1])||now();x=x.slice(m[0].length)}const e=x.match(/\s*\(예정 (\d{4}-\d\d-\d\d)\)$/);if(e){due=e[1];x=x.slice(0,-e[0].length)}return{id:'x'+hash(x),text:x,due,done,upd:0}}).filter(x=>x.text));
+const rdL=(t,P)=>uniq(lines_(t).map(l=>{let x=bul(l),plan='',date='',type='실적',solved=false,m;if(m=x.match(/^\[계획 (\d+)\]\s*/)){plan=P[m[1]-1]?.id||'';x=x.slice(m[0].length)}if(m=x.match(/^\[?(\d{4}[-./]\s?\d{1,2}[-./]\s?\d{1,2})\.?\]?\s*/)){date=pdate(m[1]);if(date)x=x.slice(m[0].length)}if(m=x.match(/^(실적|이슈|issue)(\(해결\))?\s*[:：]\s*/i)){type=m[1]==='실적'?'실적':'이슈';solved=!!m[2];x=x.slice(m[0].length)}return{id:'y'+hash(type+x),plan,date,type,text:x,solved,upd:0}}).filter(x=>x.text));
+const ind=t=>t.replace(/\n/g,'\n   ');
+const wrP=t=>t.plans.map((x,i)=>`${i+1}. ${x.done?`[완료 ${x.done}] `:''}${ind(x.text)}${x.due?` (예정 ${x.due})`:''}`).join('\n');
+const byDate=(a,b)=>(a.date||'').localeCompare(b.date||''),wrL=t=>[...t.plans,{id:''}].flatMap((p,i)=>t.logs.filter(l=>l.plan===p.id).sort(byDate).map(l=>`${p.id?`[계획 ${i+1}] `:''}${l.date?l.date+' ':''}${l.type}${l.solved?'(해결)':''}: ${ind(l.text)}`)).join('\n');
+const once=a=>[...new Map(a.map(x=>[x.id,x])).values()];
+const clP=a=>once(a.map(x=>({id:OKID.test(x?.id||'')?x.id:uid(),text:String(x?.text??'').trim().slice(0,2000),due:pdate(x?.due),done:pdate(x?.done),upd:Number(x?.upd)||0})).filter(x=>x.text));
+const clL=(a,P)=>once(a.map(x=>({id:OKID.test(x?.id||'')?x.id:uid(),plan:P.some(p=>p.id===x?.plan)?x.plan:'',date:pdate(x?.date),type:x?.type==='이슈'?'이슈':'실적',text:String(x?.text??'').trim().slice(0,2000),solved:x?.type==='이슈'&&!!x?.solved,upd:Number(x?.upd)||0})).filter(x=>x.text));
+const opened=t=>t.logs.filter(l=>l.type==='이슈'&&!l.solved);
+// 같은 할 일을 두 기기에서 고쳤을 때: 기본 정보는 나중 것, 계획·실적은 건별로 합침
+function mergeT(a,b){const n=b.upd>a.upd?b:a,o=n===a?b:a,del={...a.del};for(const i in b.del)del[i]=Math.max(del[i]||0,b.del[i]);
+ const j=f=>{const m=new Map(n[f].map(x=>[x.id,x]));for(const x of o[f])if(!m.has(x.id)||x.upd>m.get(x.id).upd)m.set(x.id,x);return[...m.values()].filter(x=>!(del[x.id]>=x.upd))};
+ return norm('tasks',{...n,plans:j('plans'),logs:j('logs'),del}).r}
+// 엑셀에서 고친 칸을 반영. 비어 있거나 그대로면 지금 내용을 유지
+function cellT(old,o){const t=Date.now(),del={...old.del};let P=old.plans;
+ // 먼저 같은 글끼리 짝짓고, 남은 계획은 같은 순번이면 문구만 고친 것으로 봄
+ const fit=(a,b,same,pos)=>{const use=new Set,hit=a.map(x=>{const y=b.find(y=>!use.has(y)&&y.text===x.text&&y.type===x.type);if(y)use.add(y);return y});if(pos)a.forEach((x,i)=>{if(!hit[i]&&b[i]&&!use.has(b[i])){hit[i]=b[i];use.add(b[i])}});
+  for(const y of b)if(!use.has(y))del[y.id]=t;return a.map((x,i)=>{const y=hit[i],z={...x,id:y?y.id:uid()};return y&&y.text===z.text&&same(y,z)?y:{...z,upd:t}})};
+ const chg=(v,w)=>v?.trim()&&v.replace(/\r/g,'').trim()!==w.trim();
+ if(chg(o.plans,wrP(old)))P=fit(rdP(o.plans),old.plans,(y,z)=>y.due===z.due&&y.done===z.done,true);
+ const L=chg(o.logs,wrL(old))?fit(rdL(o.logs,P),old.logs,(y,z)=>y.plan===z.plan&&y.date===z.date&&y.solved===z.solved):old.logs;
+ return{...o,plans:P,logs:L,del}}
+function norm(k,o){const r={},bad=[];
+ for(const[key,name,t,opt]of F[k]){let v=o[key];
+  if(t==='date'){const x=pdate(v);if(String(v??'').trim()&&!x)bad.push(name+' 날짜 형식을 확인하세요');v=x}
+  else if(t==='time'){const m=String(v??'').trim().match(/^(\d{1,2}):(\d{2})/);v=m&&m[1]<24&&m[2]<60?p2(m[1])+':'+m[2]:''}
+  else if(t==='num'){const s=String(v??'').replace(/[,\s원일]/g,'');v=s===''?'':Number(s);if(v!==''&&!(v>=0)){bad.push(name+'에는 0 이상의 숫자만 넣으세요');v=''}}
+  else if(t==='check')v=yes(v);
+  else if(t==='plans'){v=v??o.plan;v=Array.isArray(v)?clP(v):rdP(v)}
+  else if(t==='logs'){v=v??o.result;v=Array.isArray(v)?clL(v,r.plans):rdL(v,r.plans)}
+  else if(t==='parent')v=/^[\w-]{1,80}$/.test(v||'')?v:'';
+  else if(t==='alarms'){v=v==null||v===''?[90,30,7]:[...new Set((Array.isArray(v)?v:String(v).split(/\D+/).filter(Boolean)).map(Number))].filter(n=>n>0&&n<1000).sort((a,b)=>b-a)}
+  else if(t==='select'){v=String(v??'').trim();if(!opt.includes(v))v=opt[0]}
+  else v=String(v??'').trim().slice(0,t==='area'?5000:300);
+  if(opt?.req&&!v)bad.push(name+' 항목을 입력하세요');r[key]=v}
+ if(k==='events'&&r.end&&r.date&&r.end<r.date)bad.push('종료일이 시작일보다 빠릅니다');
+ if(k==='contracts'&&r.start&&r.end&&r.end<r.start)bad.push('만료일이 시작일보다 빠릅니다');
+ if(k==='contracts'){const a=o.ack;r.ack=a&&typeof a==='object'?{end:pdate(a.end),stage:Number(a.stage)}:null;r.ackN=pdate(o.ackN);r.prev=/^[\w-]{1,80}$/.test(o.prev||'')?o.prev:'';
+  r.hist=(Array.isArray(o.hist)?o.hist:[]).slice(-30).map(h=>({start:pdate(h?.start),end:pdate(h?.end),amount:Number(h?.amount)||0}))}
+ if(k==='tasks'){if(!o.status&&r.doneAt)r.status='완료';r.doneAt=r.status==='완료'?r.doneAt||now():'';r.ord=Number(o.ord)||0;r.del=Object.fromEntries(Object.entries(o.del&&typeof o.del==='object'?o.del:{}).filter(([i,t])=>OKID.test(i)&&t>0));if(r.start&&r.due&&r.due<r.start)bad.push('완료 예정일이 시작일보다 빠릅니다')}
+ r.id=/^[\w-]{1,80}$/.test(o.id||'')?o.id:uid();r.upd=Number(o.upd)||0;return{r,bad}}
+// ---------- 저장소: claude.ai 공유 저장소 또는 이 브라우저 ----------
+let mode='wait',db=null,dl=null,ready=false,real=null;let S={events:new Map,tasks:new Map,contracts:new Map};
+const got={},LS='teamdesk.v1';
+const why=e=>e?.code==='quota_exceeded'?'저장 공간이 가득 찼습니다. 오래된 항목을 지워 주세요.':e?.code==='invalid_argument'?'저장할 권한이 없습니다. 소유자에게 편집 권한을 요청하세요.':'저장하지 못했습니다. 연결을 확인하고 다시 시도하세요.';
+let gone={},dirty=new Set; // gone: 지운 항목과 지운 시각, dirty: 아직 다른 기기로 보내지 않은 변경
+// 저장할 때마다 같은 내용을 브라우저의 두 번째 저장 공간에도 남겨, 첫 번째가 비면 되살림
+const idb=(m,f)=>new Promise((ok,no)=>{const o=indexedDB.open('teamdesk',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>no(o.error);o.onsuccess=()=>{const d=o.result,t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
+function saveLocal(){const j=JSON.stringify({...Object.fromEntries(KINDS.map(k=>[k,[...S[k].values()]])),deleted:gone,dirty:[...dirty]});localStorage.setItem(LS,j);try{idb('readwrite',s=>s.put(j,'v1')).catch(()=>{})}catch{}}
+async function rescue(){if(localStorage.getItem(LS))return;const j=await Promise.race([idb('readonly',s=>s.get('v1')),new Promise(r=>setTimeout(r,3000))]);if(j&&!localStorage.getItem(LS)){localStorage.setItem(LS,j);toast('보관해 둔 사본에서 데이터를 되살렸습니다.')}}
+function loadLocal(){const o=JSON.parse(localStorage.getItem(LS)||'{}'),T=real||S;for(const k of KINDS){T[k]=new Map;for(const x of o[k]||[]){const{r}=norm(k,x);T[k].set(r.id,r)}}gone=tombs(o.deleted);dirty=new Set(o.dirty||[])}
+const tombs=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,t])=>/^(events|tasks|contracts)\/[\w-]{1,80}$/.test(k)&&t>0));
+const local=fn=>{const b=[gone,dirty,...KINDS.map(k=>S[k])];gone={...gone};dirty=new Set(dirty);KINDS.forEach(k=>S[k]=new Map(S[k]));fn();if(mode==='local')try{saveLocal()}catch(e){[gone,dirty]=b;KINDS.forEach((k,i)=>S[k]=b[i+2]);throw e}else[gone,dirty]=b;render()};
+async function cloud(fn){for(let i=0;;i++)try{return await fn()}catch(e){if(i<4&&(e?.code==='resource_exhausted'||e?.code==='unavailable'))await new Promise(r=>setTimeout(r,800*2**i));else throw e}}
+async function put(k,rec,keep){const r={...rec,upd:keep&&rec.upd||Date.now()};
+ if(mode==='cloud')await cloud(()=>db.doc(k+'/'+r.id).set(r));else local(()=>{const y=k+'/'+r.id;S[k].set(r.id,r);delete gone[y];keep==='in'?dirty.delete(y):dirty.add(y)});return r}
+async function drop(k,id,ts){if(mode==='cloud')await cloud(()=>db.doc(k+'/'+id).delete());else local(()=>{const y=k+'/'+id;S[k].delete(id);if(ts===undefined){gone[y]=Date.now();dirty.add(y)}else{if(ts)gone[y]=ts;dirty.delete(y)}})}
+const tryy=async(fn,ok)=>{if(!ready){toast('아직 데이터를 불러오는 중입니다.');return false}try{await fn();if(ok)toast(ok);return true}catch(e){console.error(e);toast(why(e));return false}};
+async function boot(){
+ if(window.claude?.use){
+  const late=setTimeout(()=>{if(!ready)$('sync').textContent='연결이 늦어지고 있습니다'},10000);
+  claude.use('downloads').then(x=>dl=x,()=>{});
+  db=await claude.use('db').catch(()=>null);
+  if(!db){clearTimeout(late);mode='off';$('sync').textContent='저장소에 연결할 수 없음';say('저장소에 연결할 수 없습니다. Claude에 로그인한 상태로 다시 열어 주세요.');render();return}
+  mode='cloud';
+  for(const k of KINDS)db.collection(k).onSnapshot(s=>{const m=new Map;for(const d of s.docs){const{r}=norm(k,{...d.data(),id:d.id});r.id=d.id;m.set(d.id,r)}
+   (real||S)[k]=m;if(!s.metadata.fromCache)got[k]=1;if(KINDS.every(x=>got[x])&&!ready){ready=true;clearTimeout(late)}
+   if(ready)$('sync').textContent='모든 기기에 동기화됨';render()},e=>{clearTimeout(late);ready=false;$('sync').textContent='동기화 끊김';say('저장소 연결이 끊겼습니다. 페이지를 다시 열어 주세요.')});
+ }else{mode='local';try{await rescue()}catch{}try{loadLocal()}catch(e){say('이 브라우저에 저장된 데이터를 읽지 못했습니다. 백업 파일을 가져와 주세요.')}
+  ready=true;navigator.storage?.persist?.().catch(()=>{});addEventListener('storage',e=>{if(e.key===LS){loadLocal();render()}})}
+ render()}
+const say=(t,b)=>{$('note').hidden=!t;$('notet').textContent=t||'';$('demoend').hidden=!b};
+// ---------- 계산 ----------
+const vals=k=>[...S[k].values()],byEnd=(a,b)=>a.end<b.end?-1:a.end>b.end?1:0;
+// 업무는 세 단계까지 묶음. 상위가 없거나 서로 물려 있으면 최상위로 취급
+let kref,kmap;const ordv=t=>t.ord||parseInt(t.id.slice(0,8),36)||0,par=t=>{let p=S.tasks.get(t.parent),n=0;for(let x=p;x;x=S.tasks.get(x.parent))if(x.id===t.id||++n>20)return null;return p||null};
+const path=t=>{const a=[];for(let p=par(t);p;p=par(p))a.unshift(p.title);return a.join(' › ')},depth=t=>{let n=1;for(let p=par(t);p;p=par(p))n++;return n},tall=id=>1+Math.max(0,...kids(id).map(x=>tall(x.id))),MAXD=3;
+const leaves=id=>kids(id).flatMap(x=>kids(x.id).length?leaves(x.id):[x]),under=id=>kids(id).flatMap(x=>[x,...under(x.id)]);
+const kids=id=>{if(kref!==S.tasks){kref=S.tasks;kmap={};for(const t of vals('tasks')){const p=par(t);if(p)(kmap[p.id]??=[]).push(t)}for(const k in kmap)kmap[k].sort((a,b)=>ordv(a)-ordv(b))}return kmap[id]||[]};
+const eff=t=>{const k=leaves(t.id);return!k.length?t.status:k.every(x=>x.status==='완료')?'완료':k.some(x=>x.status!=='할 일')?'진행 중':'할 일'};
+const build=c=>c.type==='구축 계약',mdate=c=>c.free?add(c.free,1):c.open||add(c.end,1),next=c=>vals('contracts').filter(x=>x.prev===c.id);
+const need=c=>build(c)&&c.mt==='계약 예정'&&!next(c).length; // 구축 뒤 유지보수 계약이 아직 없는 상태
+function info(c){const t=now(),d=diff(c.end,t),st=d<0?-1:c.alarms.filter(a=>a>=d).at(-1)??(d===0?0:null);
+ const nd=!build(c)&&c.notice!==''&&c.notice>0?add(c.end,-c.notice):'',n=nd?diff(nd,t):null;
+ const a=!c.closed&&st!=null&&!(c.ack&&c.ack.end===c.end&&c.ack.stage<=st),an=!c.closed&&n!=null&&n>=0&&n<=14&&c.ackN!==c.end;
+ return{d,st,nd,n,a,an,soon:!c.closed&&(st!=null||(n!=null&&n>=0&&n<=14)),label:c.closed?'종료':d<0?(build(c)?'종료 처리 필요':c.auto?'연장 확인':'만료됨'):st!=null?'만료 임박':'진행 중'}}
+const alarms=()=>vals('contracts').flatMap(c=>{const i=info(c),o=[];if(i.a||i.an)o.push({c,i,d:i.d});if(need(c)){const d=diff(mdate(c),now());if(d<=60)o.push({c,i,d,m:1})}return o}).sort((x,y)=>x.d-y.d);
+const STEP={'매주':[7,0],'격주':[14,0],'매월':[0,1],'매년':[0,12]};
+function occ(e,from,to){const len=e.end?diff(e.end,e.date):0,s=STEP[e.repeat],out=[];
+ for(let k=0;k<3000;k++){const x=!s?e.date:s[0]?add(e.date,s[0]*k):addM(e.date,s[1]*k);if(x>to||(e.until&&s&&x>e.until))break;if(add(x,len)>=from)out.push([x,add(x,len)]);if(!s)break}return out}
+function days(from,to){const m={},push=(d,x)=>{if(d>=from&&d<=to)(m[d]??=[]).push(x)};
+ for(const c of vals('contracts')){if(need(c))push(mdate(c),{k:'contracts',o:c,c:'c',w:'유지보수 시작',t:'유지보수 계약 필요: '+c.title});if(c.closed)continue;if(build(c)&&c.open)push(c.open,{k:'contracts',o:c,c:'',w:'오픈',t:'오픈: '+c.title});const i=info(c);push(c.end,{k:'contracts',o:c,c:'c',w:'만료',t:'만료: '+c.title});if(i.nd)push(i.nd,{k:'contracts',o:c,c:'c',w:'통보 마감',t:'통보 마감: '+c.title})}
+ for(const e of vals('events'))for(const[a,b]of occ(e,from,to))for(let d=a<from?from:a;d<=b&&d<=to;d=add(d,1))push(d,{k:'events',o:e,c:'',w:e.time||'종일',t:(e.time?e.time+' ':'')+e.title,s:e.time||''});
+ for(const t of vals('tasks'))if(eff(t)!=='완료'){if(t.start&&t.start!==t.due)push(t.start,{k:'tasks',o:t,c:'k',w:'업무 시작',t:'시작: '+t.title});if(t.due)push(t.due,{k:'tasks',o:t,c:'k',w:'업무 마감',t:t.title});for(const p of t.plans)if(p.due&&!p.done)push(p.due,{k:'tasks',o:t,c:'k',w:'계획 예정',t:'계획: '+p.text,p})}
+ for(const d in m)m[d].sort((a,b)=>(a.k==='contracts'?0:a.k==='events'?1:2)-(b.k==='contracts'?0:b.k==='events'?1:2)||(a.s||'').localeCompare(b.s||''));return m}
+// ---------- 화면 ----------
+let ui={board:false,fold:[]};try{ui={...ui,...JSON.parse(localStorage.getItem('teamdesk.ui')||'{}')}}catch{}const keepUi=()=>{try{localStorage.setItem('teamdesk.ui',JSON.stringify(ui))}catch{}};
+let view='home',cm=now().slice(0,7)+'-01',sel=now();
+const at=(a,k,id)=>`data-act="${a}" data-k="${k}" data-id="${esc(id)}"`;
+const line=(l,x)=>`<button class="li" ${at('edit',x.k,x.o.id)}><span class="m">${esc(l)}</span><span><b>${esc(x.p?x.p.text:x.o.title)}</b>${x.p?`<br><small>${esc(x.o.title)}</small>`:''}${x.o.place?` <small>${esc(x.o.place)}</small>`:''}${x.k==='tasks'&&par(x.o)?`<br><small>${esc(path(x.o))}</small>`:''}</span><small>${esc(x.o.owner)}</small></button>`;
+const V={
+home(){const t=now(),al=alarms(),wk=days(t,add(t,6)),td=vals('tasks').filter(x=>eff(x)!=='완료'&&x.due).sort((a,b)=>a.due<b.due?-1:1),late=td.filter(x=>x.due<t).length,up=[...td.map(o=>({o,due:o.due})),...vals('tasks').filter(x=>eff(x)!=='완료').flatMap(o=>o.plans.filter(p=>p.due&&!p.done).map(p=>({o,p,due:p.due})))].sort((a,b)=>a.due<b.due?-1:1),is=vals('tasks').flatMap(o=>opened(o).map(l=>({o,l}))).sort((a,b)=>byDate(a.l,b.l)),n0=KINDS.every(k=>!S[k].size);
+ $('today').textContent=kd(t)+' '+WD[D(t).getDay()]+'요일';
+ $('sum').textContent=n0?'':`오늘 일정 ${(wk[t]||[]).filter(x=>x.k==='events').length}건, 기한이 지난 업무 ${late}건, 확인할 계약 알람 ${al.length}건`;
+ $('alarms').innerHTML=n0&&ready?`<div class="alarm"><h2>첫 항목을 등록해 보세요</h2><p style="margin:6px 0 14px">계약의 만료일과 해지통보 기한을 넣으면 때가 되었을 때 이 자리에 알람이 나타납니다.</p><div class="row"><button class="p" style="background:var(--pen)" data-act="new" data-k="contracts">계약 추가</button><button data-act="new" data-k="events">일정 추가</button><button data-act="new" data-k="tasks">업무 추가</button><button data-act="demo">예시로 둘러보기</button></div></div>`
+ :al.length?`<div class="alarm"><h2>계약 알람 ${al.length}건</h2><ul>${al.map(({c,i,d,m})=>`<li><span class="dd">${dday(d)}</span><span><b>${esc(c.title)}</b> <small>${esc(c.vendor)}</small><br><small>${m?`유지보수 계약 미체결, ${kd(mdate(c),1)}부터 필요${c.free?' (무상 기간 종료 다음 날)':''}`:build(c)?`구축 계약 ${kd(c.end,1)} ${d<0?'만료됨, 종료 처리 필요':'종료 예정'}${c.open?`, 오픈 ${kd(c.open)}`:''}`:`${kd(c.end,1)} ${i.d<0?'만료됨':'만료'}${c.auto?', 자동연장 계약':''}${i.n>=0&&i.n!=null?`, 해지통보는 ${kd(i.nd)}까지 (${dday(i.n)})`:i.nd?', 해지통보 기한 지남':''}`}</small></span><span class="row">${m?`<button ${at('mkm','contracts',c.id)}>유지보수 계약 등록</button><button ${at('mk','contracts',c.id)} data-m="1">검토 업무</button><button ${at('nom','contracts',c.id)}>필요 없음</button>`:`<button ${at('ack','contracts',c.id)}>확인</button>${build(c)?'':`<button ${at('mk','contracts',c.id)}>검토 업무</button><button ${at('renew','contracts',c.id)}>갱신·재계약</button>`}<button ${at('fin','contracts',c.id)}>종료</button>`}</span></li>`).join('')}</ul></div>`:'';
+ const r0=t.slice(0,8)+'01',r1=addM(r0,13),span=diff(r1,r0),pc=s=>Math.max(0,Math.min(100,diff(s,r0)/span*100)),cs=vals('contracts').filter(c=>!c.closed&&c.end>=r0).sort(byEnd),in12=cs.filter(c=>c.end<r1),show=in12.slice(0,15);
+ $('tlw').hidden=n0;
+ $('tl').innerHTML=show.length?`<div class="mo">${Array.from({length:13},(_,k)=>{const m=addM(r0,k);return`<i style="left:${pc(m)}%">${D(m).getMonth()+1}월</i>`}).join('')}<i class="now" style="left:${pc(t)}%" title="오늘"></i></div>`+show.map(c=>{const i=info(c),a=pc(c.start||r0),b=pc(add(c.end,1)),sm=b<14;return`<button class="tr" ${at('edit','contracts',c.id)}><span>${esc(c.title)}<br><small>${esc(c.vendor)}</small></span><span class="bar"><i class="${i.soon?'hot':''}" style="left:${a}%;width:${Math.max(.6,b-a)}%"></i>${i.nd&&i.nd>=r0?`<u style="left:${pc(i.nd)}%"></u>`:''}<em class="${sm||b-a<14?(b>80?'':'out'):''}" style="left:${b}%">${dday(i.d)}</em></span></button>`}).join('')+(in12.length>15?`<p class="empty">외 ${in12.length-15}건은 계약 화면에서 볼 수 있습니다.</p>`:''):'<p class="empty">12개월 안에 만료되는 계약이 없습니다.</p>';
+ $('week').innerHTML=Object.keys(wk).sort().flatMap(d=>wk[d].filter(x=>x.k==='events').map(x=>line((d===t?'오늘':d===add(t,1)?'내일':kd(d).replace('월 ','/').replace('일','')+' '+WD[D(d).getDay()])+(x.o.time?' '+x.o.time:''),x))).join('')||'<p class="empty">7일 안에 잡힌 일정이 없습니다.</p>';
+ $('due').innerHTML=up.slice(0,12).map(({o,p,due})=>`<button class="li" ${at('edit','tasks',o.id)} ${p?`data-f="${esc(p.id)}"`:''}><span class="${due<=t?'r':'m'}">${dday(diff(due,t))}</span><span><b>${esc(p?p.text:o.title)}</b>${p?`<br><small>계획: ${esc(o.title)}</small>`:par(o)?`<br><small>${esc(path(o))}</small>`:''}</span><small>${esc(o.owner)}</small></button>`).join('')||'<p class="empty">예정일이 있는 진행 업무가 없습니다.</p>';
+ $('isw').hidden=!is.length;$('ish').textContent=`해결되지 않은 이슈 ${is.length}건`;
+ $('iss').innerHTML=is.slice(0,20).map(({o,l})=>`<button class="li" ${at('edit','tasks',o.id)} data-f="${esc(l.id)}"><span class="m">${l.date?kd(l.date):'날짜 없음'}</span><span><b>${esc(l.text)}</b><br><small>${esc([o.title,o.plans.find(p=>p.id===l.plan)?.text].filter(Boolean).join(' › '))}</small></span><small>${esc(o.owner)}</small></button>`).join('')},
+calendar(){const f=add(cm,-D(cm).getDay()),t=now(),last=add(addM(cm,1),-1),n=Math.ceil((diff(last,f)+1)/7)*7,m=days(f,add(f,n-1)),wc=i=>i%7===0?'r':i%7===6?'b':'';
+ $('calt').textContent=cm.slice(0,4)+'년 '+ +cm.slice(5,7)+'월';
+ $('cal').innerHTML=[...WD].map((w,i)=>`<div class="h ${wc(i)}">${w}</div>`).join('')+Array.from({length:n},(_,i)=>{const d=add(f,i),x=m[d]||[];return`<button data-act="day" data-id="${d}" aria-pressed="${d===sel}" aria-label="${kw(d)}, ${x.length}건" class="${d.slice(0,7)!==cm.slice(0,7)?'o':''} ${d===t?'t':''}"><span class="n ${wc(i)}">${D(d).getDate()}</span>${x.slice(0,3).map(y=>`<span class="ch ${y.c}">${esc(y.t)}</span>`).join('')}${x.length>3?`<small class="mr">외 ${x.length-3}건</small>`:''}</button>`}).join('');
+ const x=days(sel,sel)[sel]||[];$('dayt').textContent=kw(sel);$('day').innerHTML=(x.map(y=>line(y.w,y)).join('')||'<p class="empty">등록된 항목이 없습니다.</p>')+`<button style="margin-top:12px" data-act="new" data-k="events" data-date="${sel}">이 날에 일정 추가</button>`},
+tasks(){const cur=$('to').value,ow=[...new Set(vals('tasks').map(x=>x.owner).filter(Boolean))].sort();$('to').innerHTML='<option value="">담당자 전체</option>'+ow.map(o=>`<option>${esc(o)}</option>`).join('');$('to').value=ow.includes(cur)?cur:'';
+ const q=$('tq').value.trim().toLowerCase(),w=$('to').value,sf=$('ts').value,t=now(),P={'높음':0,'보통':1,'낮음':2},bd=ui.board;
+ const txt=x=>!q||[x.title,...x.plans.map(p=>p.text),...x.logs.map(l=>l.text),x.memo,x.owner,x.cat].join(' ').toLowerCase().includes(q),fit=x=>(!w||x.owner===w)&&(!sf||(sf==='open'?eff(x)!=='완료':eff(x)===sf));
+ $('tv').textContent=bd?'표로 보기':'보드로 보기';$('ttab').hidden=bd;$('board').hidden=!bd;
+ const mv=x=>`<select data-mv="${esc(x.id)}" id="mv-${esc(x.id)}" aria-label="${esc(x.title)} 상태">${ST.map(o=>`<option ${o===x.status?'selected':''}>${o}</option>`).join('')}</select>`;
+ if(!bd){const md=d=>d?(d.slice(0,4)===t.slice(0,4)?'':d.slice(2,4)+'.')+ +d.slice(5,7)+'.'+ +d.slice(8):'';
+  const lgs=(x,pid)=>{const l=x.logs.filter(l=>l.plan===pid).sort((a,b)=>byDate(b,a)),op=l.filter(z=>z.type==='이슈'&&!z.solved),c=[...op,...l.filter(z=>!op.includes(z)).slice(0,Math.max(0,3-op.length))].sort((a,b)=>byDate(b,a));
+   return c.map(z=>`<button class="tx" ${at('edit','tasks',x.id)} data-f="${esc(z.id)}"><span class="tag ${z.type==='이슈'&&!z.solved?'is':''}">${z.type==='이슈'?(z.solved?'이슈 해결':'이슈'):'실적'}</span> ${z.date?`<small>${md(z.date)}</small> `:''}${esc(z.text)}</button>`).join('')+(l.length>c.length?`<button class="tx no" ${at('edit','tasks',x.id)} data-f="${esc(pid||'none')}">이전 기록 ${l.length-c.length}건 더 보기</button>`:'')};
+  const pls=x=>x.plans.map(p=>{const od=p.due&&!p.done&&p.due<t;return`<div class="pl"><div class="pt"><input type="checkbox" data-pd="${esc(p.id)}" data-t="${esc(x.id)}" ${p.done?'checked':''} aria-label="${esc(p.text)} 완료"><button class="tx ${p.done?'no':''}" ${at('edit','tasks',x.id)} data-f="${esc(p.id)}">${esc(p.text)}${p.done?` <small>${md(p.done)} 완료</small>`:p.due?` <small class="${od?'r':''}">~${md(p.due)} (${dday(diff(p.due,t))})</small>`:''}</button></div><div class="ls">${lgs(x,p.id)}<button class="ad" ${at('addl','tasks',x.id)} data-p="${esc(p.id)}">실적·이슈 추가</button></div></div>`}).join('')+(x.logs.some(l=>!l.plan)?`<div class="pl"><div class="pt m">계획과 별개</div><div class="ls">${lgs(x,'')}</div></div>`:'')+`<button class="ad" ${at('addp','tasks',x.id)}>추진계획 추가</button>`;
+  const row=(x,lv)=>{const late=x.due&&x.due<t&&x.status!=='완료';return`<tr class="s${lv}"><td><button class="lk" ${at('edit','tasks',x.id)}>${esc(x.title)}</button>${x.prio==='높음'?' <span class="tag r">높음</span>':''}${x.cat?` <span class="tag">${esc(x.cat)}</span>`:''}</td><td data-l="상태">${mv(x)}</td><td data-l="일정" class="${late?'r':''}">${x.start||x.due?`${md(x.start)}${x.start&&x.due?' ~ ':x.due?'~ ':' ~'}${md(x.due)}${x.due&&x.status!=='완료'?`<br><small class="${late?'r':''}">${dday(diff(x.due,t))}</small>`:''}`:'-'}</td><td data-l="완료일">${md(x.doneAt)||'-'}</td><td class="lg" colspan="2" data-l="계획·실적">${pls(x)}</td><td data-l="담당자">${esc(x.owner)||'-'}</td></tr>`};
+  const tops=vals('tasks').filter(x=>!par(x)).sort((a,b)=>ordv(a)-ordv(b)),html=[],solo=[];
+  const walk=(g,lv,up)=>{const ks=kids(g.id);if(!ks.length)return(up||txt(g))&&fit(g)?row(g,lv):'';
+   const hit=up||txt(g),inner=[...ks.filter(x=>!kids(x.id).length),...ks.filter(x=>kids(x.id).length)].map(x=>walk(x,lv+1,hit)).join('');if(!inner&&!(hit&&fit(g)))return'';
+   const lf=leaves(g.id),dn=lf.filter(x=>x.status==='완료').length,f=ui.fold.includes(g.id)&&!q,ds=[g,...under(g.id)].flatMap(x=>[x.start,x.due]).filter(Boolean).sort();
+   return`<tr class="g g${lv}"><td colspan="7"><div class="row sp"><span class="row"><button class="fold" ${at('fold','tasks',g.id)} aria-expanded="${!f}">${f?'펼치기':'접기'}</button><button class="lk" ${at('edit','tasks',g.id)}><b>${esc(g.title)}</b></button></span><span class="row m"><span class="pg"><i style="width:${dn/lf.length*100}%"></i></span>${dn}/${lf.length} 완료${ds.length?`, ${md(ds[0])} ~ ${md(ds.at(-1))}`:''}${g.owner?`, ${esc(g.owner)}`:''}${(n=>n?` <span class="tag is">미해결 이슈 ${n}건</span>`:'')([g,...under(g.id)].reduce((n,x)=>n+opened(x).length,0))}<button data-act="new" data-k="tasks" data-parent="${esc(g.id)}">하위 업무 추가</button></span></div></td></tr>`+(f?'':inner)};
+  for(const g of tops){const h=walk(g,0,false);if(h)(kids(g.id).length?html:solo).push(h)}
+  if(solo.length)html.push(html.length?'<tr class="g"><td colspan="7"><b>단독 업무</b></td></tr>':'',...solo);
+  $('ttab').innerHTML=html.length?`<table class="stack tt"><thead><tr>${['해야 할 일','상태','일정','완료일','추진계획','실적·이슈','담당자'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${html.join('')}</tbody></table>`:`<p class="empty">${S.tasks.size?'조건에 맞는 업무가 없습니다.':'등록된 업무가 없습니다. 업무 추가를 눌러 상위 업무를 만들고, 하위 업무를 한 줄에 하나씩 넣어 보세요.'}</p>`;return}
+ const xs=vals('tasks').filter(x=>!kids(x.id).length&&fit(x)&&(txt(x)||path(x).toLowerCase().includes(q)));
+ $('board').innerHTML=ST.map(s=>{const dn=s==='완료',l=xs.filter(x=>x.status===s).sort((a,b)=>dn?(a.doneAt<b.doneAt?1:-1):P[a.prio]-P[b.prio]||(a.due||'9').localeCompare(b.due||'9')||ordv(a)-ordv(b)),c=dn?l.slice(0,30):l;
+ return`<div class="col" data-s="${s}"><div class="row sp"><h2>${s}</h2><span class="m">${l.length}건</span></div>${c.map(x=>`<div class="tk" draggable="true" data-id="${esc(x.id)}">${par(x)?`<small>${esc(path(x))}</small>`:''}<button ${at('edit','tasks',x.id)}>${esc(x.title)}</button><div class="row">${x.prio==='높음'?'<span class="tag r">높음</span>':x.prio==='낮음'?'<span class="tag">낮음</span>':''}${x.cat?`<span class="tag">${esc(x.cat)}</span>`:''}<small>${esc(x.owner)}</small></div>${x.plans.length||opened(x).length?`<div class="row"><small>${x.plans.length?`계획 ${x.plans.filter(p=>p.done).length}/${x.plans.length} 완료`:''}</small>${opened(x).length?`<span class="tag is">미해결 이슈 ${opened(x).length}건</span>`:''}</div>`:''}<div class="row"><small class="${!dn&&x.due&&x.due<=t?'r':''}">${dn?kd(x.doneAt)+' 완료':x.due?kd(x.due)+' ('+dday(diff(x.due,t))+')':'예정일 없음'}</small>${mv(x)}</div></div>`).join('')||'<p class="empty">없음</p>'}${l.length>c.length?`<p class="empty">최근 30건만 표시합니다.</p>`:''}</div>`}).join('')},
+contracts(){const q=$('cq').value.trim().toLowerCase(),f=$('cs').value,all=vals('contracts').map(c=>({c,i:info(c)})),op=all.filter(x=>!x.c.closed),yr=op.filter(x=>x.i.d>=0).reduce((s,{c})=>s+(Number(c.amount)||0)*({'연':1,'월':12,'분기':4}[c.cycle]||0),0);
+ $('fig').innerHTML=`<div><b>${op.length}건</b><small>관리 중</small></div><div><b class="r">${op.filter(x=>x.i.d<=90).length}건</b><small>90일 내 만료·만료됨</small></div><div><b>${yr>=1e8?(yr/1e8).toFixed(1).replace('.0','')+'억원':yr>=1e4?Math.round(yr/1e4).toLocaleString()+'만원':won(yr)}</b><small>연 환산 금액, 일시 계약 제외</small></div>`;
+ const l=all.filter(({c,i})=>(f==='all'||(f==='maint'?need(c):f==='closed'?c.closed:!c.closed&&(f==='open'||i.soon)))&&(!q||[c.title,c.vendor,c.owner,c.cat,c.memo].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.c.closed-b.c.closed||byEnd(a.c,b.c));
+ $('clist').innerHTML=l.length?`<table class="stack"><thead><tr>${['계약','상태','기간','통보 마감','금액','담당자',''].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${l.map(({c,i})=>`<tr class="${c.closed?'off':''}"><td><button class="lk" ${at('edit','contracts',c.id)}>${esc(c.title)}</button><br><small>${esc([c.vendor,build(c)?'구축 계약':c.cat].filter(Boolean).join(', '))}</small>${need(c)?'<br><small class="r">유지보수 계약 미체결</small>':next(c).map(x=>`<br><small>이어진 계약: ${esc(x.title)}</small>`).join('')}${c.prev&&S.contracts.get(c.prev)?`<br><small>구축 계약: ${esc(S.contracts.get(c.prev).title)}</small>`:''}</td><td data-l="상태"><b class="${i.soon?'r':''}">${c.closed?'종료':dday(i.d)}</b> ${c.closed?'':`<small>${i.label}</small>`}</td><td data-l="기간">${c.start?c.start+' ~ ':''}${c.end}${c.auto&&!build(c)?' <span class="tag">자동연장</span>':''}${build(c)&&c.open?`<br><small>오픈 ${c.open}</small>`:''}</td><td data-l="통보 마감">${i.nd||'-'}</td><td data-l="금액">${c.amount===''?'-':(c.cycle==='일시'?'일시 ':c.cycle+' ')+won(c.amount)}</td><td data-l="담당자">${esc(c.owner)||'-'}</td><td data-l=""><span class="row" style="gap:6px">${need(c)?`<button ${at('mkm','contracts',c.id)}>유지보수 등록</button>`:''}${c.closed||build(c)?'':`<button ${at('renew','contracts',c.id)}>갱신·재계약</button>`}${c.closed?'':`<button ${at('fin','contracts',c.id)}>종료</button>`}</span></td></tr>`).join('')}</tbody></table>`:`<p class="empty">${S.contracts.size?'조건에 맞는 계약이 없습니다.':'등록된 계약이 없습니다. 계약 추가를 누르거나, 데이터 화면에서 엑셀 목록(CSV)을 가져오세요.'}</p>`},
+data(){let b='';try{b=localStorage.getItem('teamdesk.last')}catch{}$('last').textContent=(b?'마지막으로 보낸 때: '+b:'아직 보낸 적이 없습니다')+(dirty.size?`, 그 뒤 바뀐 항목 ${dirty.size}건`:'');$('shareb').hidden=!shareable('a.txt','x');
+ $('where').textContent=mode==='cloud'?'공유 저장소에 저장됩니다. 같은 링크를 PC와 휴대폰에서 열면 파일을 옮기지 않아도 내용이 같습니다.':mode==='local'?'지금 쓰는 브라우저 안에만 저장되고 외부로 전송되지 않습니다. 브라우저의 사이트 데이터를 지우면 함께 사라지니 데이터 파일을 정기적으로 저장해 두세요.':mode==='demo'?'예시 화면에서는 저장하지 않습니다.':'지금은 저장할 수 없는 상태입니다.'}};
+function render(){for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==view;
+ for(const a of document.querySelectorAll('nav a'))a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+ if(mode==='local')$('sync').textContent=dirty.size?`보내지 않은 변경 ${dirty.size}건`:'이 기기에 저장됨';const n=alarms().length;$('badge').hidden=!n;$('badge').textContent=n;document.title=(n?'('+n+') ':'')+'팀 일정·계약 관리';
+ $('people').innerHTML=[...new Set(KINDS.flatMap(k=>vals(k).map(x=>x.owner)).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join('');
+ const af=document.activeElement?.closest?.('main')&&document.activeElement.id;V[view]();if(af&&document.activeElement?.id!==af)$(af)?.focus()}
+const route=()=>{const h=location.hash.slice(1);view=V[h]?h:'home';render()};
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+let tt;function toast(t,label,fn){clearTimeout(tt);const e=$('toast');e.textContent=t;if(label){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;(($('dlg').open?$('dlg'):document.body)).append(e);tt=setTimeout(()=>e.hidden=true,label?8000:3500)}
+// ---------- 입력 창 ----------
+let form=null;
+const RN=[['start','새 시작일','date',{req:1}],['end','새 만료일','date',{req:1}],['amount','금액(원)','num'],['cycle','금액 기준','select',F.contracts.find(f=>f[0]==='cycle')[3]]];
+// 계획·실적 편집기
+const plog=l=>`<div class="el"><input type="date" data-i="${l.id}" data-w="logs" data-q="date" value="${esc(l.date)}" aria-label="날짜"><select data-i="${l.id}" data-w="logs" data-q="type" aria-label="구분"><option>실적</option><option ${l.type==='이슈'?'selected':''}>이슈</option></select><textarea rows="${Math.min(5,l.text.split('\n').length)}" data-i="${l.id}" data-w="logs" data-q="text" placeholder="실적 또는 이슈 내용" aria-label="실적·이슈 내용">${esc(l.text)}</textarea><label class="ck" ${l.type==='이슈'?'':'hidden'}><input type="checkbox" data-i="${l.id}" data-w="logs" data-q="solved" ${l.solved?'checked':''}>해결됨</label><button type="button" class="d" data-act="rml" data-i="${l.id}">삭제</button></div>`;
+function drawEd(foc){const e=form.ed,lg=p=>e.logs.filter(l=>l.plan===p).sort(byDate).map(plog).join(''),add=(p,t)=>`<button type="button" data-act="ael" data-i="${p}">${t}</button>`,free=e.logs.some(l=>!l.plan);
+ $('ed').innerHTML='<h3>추진계획과 실적·이슈</h3>'+e.plans.map((p,i)=>`<div class="ep"><div class="eh"><b>${i+1}</b><textarea rows="${Math.min(5,p.text.split('\n').length)}" data-i="${p.id}" data-w="plans" data-q="text" placeholder="추진계획 내용" aria-label="추진계획 ${i+1}">${esc(p.text)}</textarea></div><div class="row"><label class="dd2">예정일 <input type="date" data-i="${p.id}" data-w="plans" data-q="due" value="${esc(p.due)}"></label><label class="ck"><input type="checkbox" data-i="${p.id}" data-w="plans" data-q="done" ${p.done?'checked':''}>완료${p.done?` (${p.done})`:''}</label><button type="button" class="d" data-act="rmp" data-i="${p.id}" style="margin-left:auto">계획 삭제</button></div>${lg(p.id)}${add(p.id,'실적·이슈 추가')}</div>`).join('')+(free?`<div class="ep"><b>계획과 별개인 실적·이슈</b>${lg('')}${add('','실적·이슈 추가')}</div>`:'')+`<div class="row"><button type="button" data-act="aep">추진계획 추가</button>${free?'':add('','계획 없이 실적·이슈 추가')}</div>`;
+ if(foc)focEd(foc)}
+const focEd=i=>{const x=[...$('ed').querySelectorAll('[data-q=text]')].find(e=>e.dataset.i===i);x?.focus();x?.scrollIntoView({block:'center'})};
+$('fg').addEventListener('input',e=>{const{i,w,q}=e.target.dataset;if(!i||!form?.ed)return;const x=form.ed[w].find(x=>x.id===i);x[q]=q==='done'?(e.target.checked?now():''):q==='solved'?e.target.checked:e.target.value;x.upd=Date.now();if(q==='type')e.target.parentElement.querySelector('.ck').hidden=x.type!=='이슈'});
+function field([key,name,t,opt],v){const id='f-'+key,L=(x,c='')=>`<label class="${c}" for="${id}">${name}${opt?.req?' (필수)':''}${x}</label>`;v=v??'';if(t==='plans')return'<div class="f" id="ed"></div>';if(t==='logs')return'';
+ if(t==='select')return L(`<select id="${id}">${opt.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`);
+ if(t==='check')return`<label class="ck" for="${id}"><input type="checkbox" id="${id}" ${v?'checked':''}>${name}</label>`;
+ if(t==='area')return L(`<textarea id="${id}" rows="3">${esc(v)}</textarea>`,'f');
+ if(t==='alarms')return`<fieldset class="f"><legend>${name}</legend><div class="row" style="gap:0 18px">${[...new Set([...AL,...(v||[])])].sort((a,b)=>b-a).map(a=>`<label class="ck" for="${id}-${a}"><input type="checkbox" id="${id}-${a}" data-al="${a}" ${(v||[]).includes(a)?'checked':''}>${a}일 전</label>`).join('')}</div></fieldset>`;
+ if(t==='parent'){const h=form.id?tall(form.id):1,no=new Set(form.id?[form.id,...under(form.id).map(x=>x.id)]:[]),o=[],go=(x,d)=>{if(no.has(x.id)||d+h>MAXD)return;o.push(`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${'\u3000'.repeat(d-1)}${d>1?'└ ':''}${esc(x.title)}</option>`);kids(x.id).forEach(y=>go(y,d+1))};
+  vals('tasks').filter(x=>!par(x)).sort((a,b)=>ordv(a)-ordv(b)).forEach(x=>go(x,1));return L(`<select id="${id}"><option value="">없음 (최상위 업무)</option>${o.join('')}</select>`,'f')}
+ if(t==='cat')return L(`<input id="${id}" list="l-${key}" value="${esc(v)}"><datalist id="l-${key}">${opt.map(o=>`<option value="${o}">`).join('')}</datalist>`);
+ const ty={date:'date',time:'time'}[t]||'text';return L(`<input id="${id}" type="${ty}" ${t==='num'?'inputmode="numeric"':''} ${t==='person'?'list="people"':''} value="${esc(v)}">`,key==='title'?'f':'')}
+function open_(k,rec,mode2,typed){form={k,id:rec.id||null,m:mode2||'edit',prev:rec.prev||''};const fs=form.m==='renew'?RN:F[k];if(k==='tasks'){const z=typed||rec;form.ed=JSON.parse(JSON.stringify({plans:z.plans||[],logs:z.logs||[],del:z.del||{}}))}
+ $('dh').textContent=form.m==='renew'?rec.title+' 갱신':NAME[k]+(form.id?' 수정':' 추가');$('fg').innerHTML=fs.map(f=>field(f,(typed||rec)[f[0]])).join('');$('err').textContent='';$('subs').hidden=k!=='tasks';$('f-subs').value='';$('del').textContent=NAME[k]+' 삭제';$('del').hidden=!form.id||form.m==='renew';
+ $('hist').innerHTML=k==='contracts'&&rec.hist?.length&&form.m!=='renew'?`<h3 style="margin-top:18px">이전 계약 기간</h3>${rec.hist.map(h=>`<p class="m">${h.start||'?'} ~ ${h.end}${h.amount?', '+won(h.amount):''}</p>`).join('')}`:'';
+ if(form.ed)drawEd();tog();ptog();if(!$('dlg').open)$('dlg').showModal()}
+const tog=()=>{const t=$('f-type');if(!t)return;const b=t.value==='구축 계약';for(const[k,v]of[['open',b],['free',b],['mt',b],['notice',!b],['auto',!b]])$('f-'+k).closest('label').hidden=!v};
+$('fg').addEventListener('change',e=>{const i=e.target.id;if(i==='f-type')tog();if(i==='f-parent')ptog();if(i==='f-doneAt'&&e.target.value)$('f-status').value='완료';if(i==='f-status'){if(e.target.value!=='완료')$('f-doneAt').value='';else if(!$('f-doneAt').value)$('f-doneAt').value=now()}});
+const ptog=()=>{if(form.k!=='tasks')return;const p=S.tasks.get($('f-parent').value);$('subs').hidden=!!p&&depth(p)>=MAXD-1;const g=!!form.id&&kids(form.id).length>0;for(const k of['status','doneAt'])$('f-'+k).closest('label').hidden=g}; // 하위가 있는 상위 업무의 상태는 자동 계산
+const read=()=>{const o={};for(const[key,,t]of form.m==='renew'?RN:F[form.k])o[key]=t==='plans'||t==='logs'?form.ed[key]:t==='check'?$('f-'+key).checked:t==='alarms'?[...document.querySelectorAll('[data-al]:checked')].map(x=>+x.dataset.al):$('f-'+key)?.value??'';if(form.ed)o.del=form.ed.del;return o};
+$('frm').addEventListener('submit',async e=>{e.preventDefault();if(!form)return;const{k,id,m}=form,old=id&&S[k].get(id),o=read();
+ let src={...old,...o,id:id||undefined,prev:form.prev};if(m==='renew'){if(!old)return;src={...old,...o,closed:false,ack:null,ackN:'',hist:[...old.hist,{start:old.start,end:old.end,amount:old.amount}]}}
+ const{r,bad}=norm(k,src);if(m==='renew'&&!r.start)bad.push('새 시작일 항목을 입력하세요');if(form.ed?.plans.some(p=>!p.text.trim()&&form.ed.logs.some(l=>l.plan===p.id&&l.text.trim())))bad.push('실적·이슈가 있는 추진계획의 내용을 입력하세요');if(bad.length){$('err').textContent=bad.join(' · ');return}
+ const lines=k==='tasks'&&!$('subs').hidden?$('f-subs').value.split('\n').map(x=>x.replace(/^[\s\u302e\u302f·•‣▪◦∙ㆍ・○●□■*-]+/,'').replace(/^\d+[.)]\s+/,'').trim()).filter(Boolean):[];if(k==='tasks'&&!r.ord)r.ord=old?ordv(old):Date.now();
+ const b=e.submitter;if(b)b.disabled=true;const ok=await tryy(async()=>{const p=await put(k,r);form&&(form.id=p.id);let n=0;while(lines.length){await put('tasks',norm('tasks',{title:lines[0],parent:p.id,owner:r.owner,ord:Date.now()+n++}).r);lines.shift();$('f-subs').value=lines.join('\n')}},m==='renew'?'계약을 갱신했습니다.':'저장했습니다.');if(b)b.disabled=false;if(ok){$('dlg').close()}});
+$('dlg').addEventListener('close',()=>{form=null;document.body.append($('toast'))});
+// ---------- 내보내기 ----------
+const stamp=()=>now().replace(/-/g,'');
+const mkf=(n,d)=>new File([d],n,{type:/csv$/.test(n)?'text/csv':/ics$/.test(n)?'text/calendar':/json$/.test(n)?'application/json':'text/plain'});
+const shareable=(n,d)=>{try{return !!navigator.canShare?.({files:[mkf(n,d)]})}catch{return false}},ios=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+async function send(n,d){try{await navigator.share({files:[mkf(n,d)]});return true}catch(e){if(e?.name!=='AbortError')toast('공유 창을 열지 못했습니다. 데이터 파일 저장을 이용하세요.')}}
+async function file(name,data,ok){if(ios&&shareable(name,data))return send(name,data);try{if(mode==='cloud'||real&&db){if(!dl){toast('이 화면에서는 파일을 받을 수 없습니다. PC 브라우저에서 열어 주세요.');return}await dl.save({filename:name,data})}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ toast(ok||'파일을 내보냈습니다.');return true}catch(e){toast(e?.code==='declined'?'저장을 취소했습니다.':e?.code==='rate_limited'?'잠시 뒤 다시 시도해 주세요.':'이 화면에서는 파일을 받을 수 없습니다. PC 브라우저에서 열어 주세요.')}}
+const pack=()=>{const d=new Date;return[`팀일정계약_${stamp()}_${p2(d.getHours())}${p2(d.getMinutes())}`,JSON.stringify({app:'teamdesk',version:2,exported:d.toISOString(),...Object.fromEntries(KINDS.map(k=>[k,vals(k)])),deleted:mode==='demo'?{}:gone},null,1)]};
+const sent=()=>{if(mode!=='local')return;const d=new Date;try{dirty=new Set;saveLocal();localStorage.setItem('teamdesk.last',`${kd(now())} ${p2(d.getHours())}:${p2(d.getMinutes())}`)}catch{}render()};
+const cell=v=>{let s=Array.isArray(v)?v.join('/'):v===true?'예':v===false?'아니오':String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csv=k=>'\ufeff'+[[...F[k].map(f=>f[1]),'ID'].map(cell).join(','),...vals(k).map(r=>[...F[k].map(f=>f[2]==='parent'?par(r)?.title||'':f[2]==='plans'?wrP(r):f[2]==='logs'?wrL(r):r[f[0]]),r.id].map(cell).join(','))].join('\r\n');
+function ics(){const E=s=>String(s).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/([,;])/g,'\\$1'),te=new TextEncoder,fold=l=>{let o='',n=0;for(const c of l){const b=te.encode(c).length;if(n+b>73){o+='\r\n ';n=1}o+=c;n+=b}return o},t=now(),st=new Date().toISOString().replace(/[-:]|\.\d+/g,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//teamdesk//KO','CALSCALE:GREGORIAN'];let n=0;
+ const ev=(u,d,s,x)=>{if(d<t)return;n++;L.push('BEGIN:VEVENT','UID:'+u+'@teamdesk','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d.replace(/-/g,''),'DTEND;VALUE=DATE:'+add(d,1).replace(/-/g,''),'SUMMARY:'+E(s),'DESCRIPTION:'+E(x),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+E(s),'TRIGGER:PT9H','END:VALARM','END:VEVENT')};
+ for(const c of vals('contracts')){if(need(c)){const m=mdate(c);for(const a of[60,30,0])ev(c.id+'-m'+a,add(m,-a),`[유지보수 계약 필요${a?' D-'+a:''}] ${c.title}`,'유지보수 시작일: '+m)}if(c.closed)continue;const i=info(c),x=[c.vendor&&'거래처: '+c.vendor,'만료일: '+c.end,i.nd&&'해지통보 마감: '+i.nd,c.owner&&'담당자: '+c.owner].filter(Boolean).join('\n');
+  for(const a of c.alarms)ev(c.id+'-'+a,add(c.end,-a),`[계약 D-${a}] ${c.title}`,x);if(i.nd){ev(c.id+'-n14',add(i.nd,-14),`[해지통보 마감 14일 전] ${c.title}`,x);ev(c.id+'-n',i.nd,`[해지통보 마감] ${c.title}`,x)}ev(c.id+'-0',c.end,`[계약 만료일] ${c.title}`,x)}
+ L.push('END:VCALENDAR');return[n,L.map(fold).join('\r\n')+'\r\n']}
+// ---------- 가져오기 ----------
+let imp=null;
+function parse(s){const f=s.split('\n')[0],sep=f.includes('\t')&&!f.includes(',')?'\t':f.includes(';')&&!f.includes(',')?';':',',R=[[]];let c='',q=false;
+ for(let i=0;i<s.length;i++){const h=s[i];if(q){if(h==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"'&&c==='')q=true;else if(h===sep){R.at(-1).push(c);c=''}else if(h==='\n'){R.at(-1).push(c.replace(/\r$/,''));c='';R.push([])}else c+=h}
+ R.at(-1).push(c.replace(/\r$/,''));return R.filter(r=>r.some(x=>x.trim()))}
+// 열 이름이 조금 달라도 찾기. 업무 표의 '구분'은 상위 업무(예전 양식에서는 분류)로 읽음
+const ALT={tasks:{'해야 할 일':['해야할일','해야할 일','업무명'],'완료 예정일':['마감일','완료예정일'],'실적·이슈':['실적.이슈','실적/이슈','실적'],'추진계획':['추진 계획']}};
+const col=(k,n,h)=>{if(k==='tasks'&&h.includes('구분')&&n===(h.includes('업무명')?'분류':'상위 업무')&&!h.includes(n))return h.indexOf('구분');for(const x of[n,...(ALT[k]?.[n]||[])]){const i=h.indexOf(x);if(i>=0)return i}return-1};
+async function take(f){const P=$('prev');P.hidden=false;imp=null;const fail=t=>{P.innerHTML='<p></p>';P.firstChild.textContent=t};
+ if(!ready)return fail('아직 데이터를 불러오는 중입니다. 잠시 뒤 다시 골라 주세요.');
+ let s;try{const b=await f.arrayBuffer();try{s=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{s=new TextDecoder('euc-kr').decode(b)}}catch{return fail('파일을 읽지 못했습니다.')}
+ s=s.replace(/^\ufeff/,'');const out=[],bad=[];let full=false,del={};
+ if(/^\s*[{[]/.test(s)){let o;try{o=JSON.parse(s)}catch{return fail('손상된 JSON 파일입니다.')}if(!o||!KINDS.some(k=>Array.isArray(o[k])))return fail('이 도구에서 만든 백업 파일이 아닙니다.');full=true;del=tombs(o.deleted);
+  for(const k of KINDS)(Array.isArray(o[k])?o[k]:[]).forEach((x,i)=>{const n=norm(k,x&&typeof x==='object'?x:{});n.bad.length?bad.push(`${NAME[k]} ${i+1}번째: ${n.bad[0]}`):out.push([k,n.r])})}
+ else{const R=parse(s),h=(R[0]||[]).map(x=>x.trim()),k=KINDS.find(k=>col(k,F[k][0][1],h)>=0);if(!k)return fail('첫 줄에 계약명, 해야 할 일, 일정명 가운데 하나가 있어야 합니다. 내보내기의 CSV를 양식으로 쓰세요.');
+  const key=(r,p)=>r.title+'|'+(k==='tasks'?p??par(r)?.title??'':r.vendor??r.date),seen=new Map(vals(k).map(r=>[key(r),r]));
+  const tops=new Map;if(k==='tasks')for(const f of[t=>kids(t.id).length,t=>!par(t),()=>1])for(const t of vals(k))if(f(t)&&!tops.has(t.title))tops.set(t.title,t.id);
+  const pc=k==='tasks'?col(k,'상위 업무',h):-1,merged=pc>=0&&h[pc]==='구분',base=Date.now();let last='';const pend=[];
+  R.slice(1).forEach((row,i)=>{const o={};F[k].forEach(([key,name])=>{const j=col(k,name,h);if(j>=0)o[key]=(row[j]??'').replace(/^'(?=[=+\-@])/,'')});const idc=h.indexOf('ID');let pn;if(pc>=0){pn=(o.parent||'').trim();delete o.parent;if(merged){if(pn)last=pn;pn=last}if(!o.title?.trim()&&pn){pend.push([null,pn]);return}}const n=norm(k,o);if(n.bad.length){bad.push(`${i+2}행: ${n.bad[0]}`);return}
+   const old=S[k].get(row[idc]?.trim())||seen.get(key(n.r,pn));if(old&&!o.doneAt)delete o.doneAt;if(k==='tasks'&&old)Object.assign(o,cellT(old,o));const m=norm(k,{...old,...o,id:old?.id||(row[idc]||'').trim()}).r;m.upd=Date.now();if(k==='tasks'){m.ord=old?ordv(old):base+i;if(pc>=0){m.parent='';if(pn)pend.push([m,pn]);if(!tops.has(m.title))tops.set(m.title,m.id)}}out.push([k,m])});
+  for(const[m,pn]of pend){if(!tops.has(pn)){const g=norm(k,{title:pn,ord:(m?.ord||base)-.5}).r;g.upd=Date.now();tops.set(pn,g.id);out.push([k,g])}if(m&&tops.get(pn)!==m.id)m.parent=tops.get(pn)}}
+ // 같은 ID가 파일 안에 두 번 있으면 뒤의 것을 사용
+ const u=[...new Map(out.map(x=>[x[0]+x[1].id,x])).values()],nw=u.filter(([k,r])=>!S[k].has(r.id)&&!(full&&gone[k+'/'+r.id]>=r.upd)),up=u.filter(([k,r])=>S[k].has(r.id)).flatMap(([k,r])=>{const a=S[k].get(r.id);if(!full||k!=='tasks')return r.upd>a.upd?[[k,r]]:[];const m=mergeT(a,r),j=JSON.stringify;return j(m)===j(a)?[]:[[k,m,j(m)!==j(r)]]}),rm=Object.entries(del).map(([y,t])=>[...y.split('/'),t]).filter(([k,id,t])=>S[k].has(id)&&S[k].get(id).upd<t),same=u.length-nw.length-up.length;
+ imp={all:u,merge:[...nw,...up],rm,del,full};const cnt=KINDS.map(k=>NAME[k]+' '+u.filter(x=>x[0]===k).length+'건').join(', ');
+ P.innerHTML=`<h3>파일 내용: ${cnt}</h3><p>추가 ${nw.length}건, 수정 ${up.length}건, 삭제 ${rm.length}건, 그대로 ${same}건</p>${rm.length?`<p>삭제되는 항목: ${esc(rm.slice(0,5).map(([k,id])=>S[k].get(id).title).join(', '))}${rm.length>5?' 등':''}</p>`:''}${bad.length?`<p class="r">가져올 수 없는 항목 ${bad.length}건: ${esc(bad.slice(0,5).join(' / '))}${bad.length>5?' 등':''}</p>`:''}${full?'<p>합치면 양쪽 내용을 모두 살리고, 같은 항목은 나중에 고친 쪽을 씁니다. 추진계획과 실적·이슈는 한 건씩 따로 합칩니다. 모두 바꾸면 이 기기의 내용이 지워지고 파일 내용만 남습니다.</p>':''}<div class="row"><button class="p" data-act="merge" ${imp.merge.length||rm.length?'':'disabled'}>합치기</button>${full&&u.length&&!bad.length?'<button class="d" data-act="repl">모두 바꾸기</button>':''}<button data-act="impx">취소</button></div>`}
+async function run(list,rm){const P=$('prev');P.innerHTML='<p role="status"></p>';let n=0;const T=list.length+rm.length,tick=()=>P.firstChild.textContent=`저장하는 중 ${++n}/${T}`;
+ const ok=await tryy(async()=>{for(const[k,r,own]of list){await put(k,r,imp.full&&!own?'in':true);tick()}for(const[k,id,t]of rm){await drop(k,id,t);tick()}});P.firstChild.textContent=ok?`가져오기를 마쳤습니다. ${T}건을 반영했습니다.`:`${n}/${T}건까지 처리하고 멈췄습니다. 같은 파일을 다시 가져오면 이어서 저장합니다.`;imp=null;$('file').value=''}
+$('file').addEventListener('change',e=>e.target.files[0]&&take(e.target.files[0]));
+$('drop').addEventListener('dragover',e=>e.preventDefault());$('drop').addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&take(e.dataTransfer.files[0])});
+// ---------- 예시 (저장하지 않음) ----------
+function demo(){const t=now(),M=(k,a)=>{const m=new Map;for(const o of a){const{r}=norm(k,o);m.set(r.id,r)}return m};real=S;S={
+ contracts:M('contracts',[{title:'모니터링 솔루션 구독',vendor:'가온소프트',cat:'라이선스',start:add(t,-353),end:add(t,12),amount:18000000,cycle:'연',notice:30,owner:'김민준'},{title:'IDC 상면 및 회선',vendor:'한빛데이터센터',cat:'IDC·회선',start:add(t,-324),end:add(t,41),amount:4200000,cycle:'월',notice:30,auto:true,owner:'이서연',alarms:[60,30,7]},{title:'그룹웨어 유지보수',vendor:'나래정보',cat:'유지보수',start:add(t,-280),end:add(t,85),amount:9600000,cycle:'연',notice:60,owner:'박지호'},{title:'홈페이지 개편 구축',vendor:'이음웹',cat:'구축',type:'구축 계약',start:add(t,-160),end:add(t,24),open:add(t,10),free:add(t,50),amount:120000000,cycle:'일시',owner:'박지호'},{title:'백업 장비 임대',vendor:'다온렌탈',cat:'임대',start:add(t,-200),end:add(t,165),amount:850000,cycle:'월',owner:'김민준'},{title:'보안관제 서비스',vendor:'서린시큐리티',cat:'용역',start:add(t,-90),end:add(t,275),amount:2700000,cycle:'월',notice:60,auto:true,owner:'이서연'}]),
+ events:M('events',[{title:'주간 팀 회의',date:add(t,-7),time:'10:00',endTime:'11:00',cat:'회의',repeat:'매주',place:'3층 회의실'},{title:'DB 서버 정기 점검',date:add(t,2),time:'22:00',cat:'점검',owner:'박지호'},{title:'연차',date:add(t,4),end:add(t,5),cat:'휴가',owner:'이서연'}]),
+ tasks:M('tasks',[{title:'디스크 증설 견적 비교',status:'진행 중',prio:'높음',owner:'김민준',due:add(t,-1),cat:'구매'},{title:'백업 복구 절차 문서 갱신',owner:'박지호',due:add(t,3),cat:'문서'},{title:'IDC 재계약 조건 검토',status:'진행 중',owner:'이서연',due:add(t,9),cat:'구매'},{id:'demo-t',title:'보안 수준 개선',ord:0},{id:'demo-g',title:'서버 보안 점검',parent:'demo-t',owner:'이서연',ord:1},{title:'보안 교육 일정 수립',parent:'demo-t',owner:'박지호',due:add(t,30),ord:5},{title:'계정 권한 분기 점검',parent:'demo-g',owner:'이서연',start:add(t,-3),due:add(t,14),status:'진행 중',plans:[{id:'a1',text:'퇴사자·휴면 계정 추출',due:add(t,-2),done:add(t,-2)},{id:'a2',text:'부서별 확인 요청',due:add(t,6)},{id:'a3',text:'미사용 계정 잠금',due:add(t,13)}],logs:[{id:'b1',plan:'a1',date:add(t,-3),text:'인사 자료와 대조해 대상 추출'},{id:'b2',plan:'a1',date:add(t,-2),text:'최종 42건 확정'},{id:'b3',plan:'a2',date:add(t,-1),text:'5개 부서에 확인 요청 발송'},{id:'b4',plan:'a2',date:t,type:'이슈',text:'2개 부서 담당자 변경으로 회신 지연'}],ord:2},{title:'보안 패치 적용',parent:'demo-g',owner:'박지호',start:add(t,5),due:add(t,20),plan:'개발 서버 적용\n운영 서버 반영',ord:3},{title:'접근 로그 보관 설정',parent:'demo-g',owner:'김민준',status:'완료',start:add(t,-12),due:add(t,-2),result:'1년 보관으로 변경',ord:4},{title:'메일 서버 인증서 교체',status:'완료',owner:'박지호',cat:'운영'}])};
+ form0=[mode,ready];mode='demo';say('예시 화면입니다. 여기서 바꾼 내용은 저장되지 않습니다.',1);render()}
+let form0=null;
+// ---------- 버튼 ----------
+const A={
+new:b=>open_(b.dataset.k,{parent:b.dataset.parent||'',owner:b.dataset.parent?S.tasks.get(b.dataset.parent)?.owner:'',date:b.dataset.date||(b.dataset.k==='events'?(view==='calendar'?sel:now()):undefined),alarms:[90,30,7]}),
+edit:(b,r)=>{open_(b.dataset.k,r);if(b.dataset.f)focEd(b.dataset.f)},
+addp(b,r){open_('tasks',r);A.aep()},addl(b,r){open_('tasks',r);A.ael({dataset:{i:b.dataset.p}})},
+aep(){const id=uid();form.ed.plans.push({id,text:'',due:'',done:'',upd:Date.now()});drawEd(id)},
+ael(b){const id=uid();form.ed.logs.push({id,plan:b.dataset.i,date:now(),type:'실적',text:'',solved:false,upd:Date.now()});drawEd(id)},
+rml(b){const i=b.dataset.i;form.ed.del[i]=Date.now();form.ed.logs=form.ed.logs.filter(l=>l.id!==i);drawEd()},
+rmp(b){const i=b.dataset.i,e=form.ed;e.del[i]=Date.now();e.plans=e.plans.filter(p=>p.id!==i);for(const l of e.logs)if(l.plan===i){l.plan='';l.upd=Date.now()}drawEd()},
+tview(){ui.board=!ui.board;keepUi();V.tasks()},
+fold(b){const i=b.dataset.id;ui.fold=ui.fold.includes(i)?ui.fold.filter(x=>x!==i):[...ui.fold,i];keepUi();V.tasks();document.querySelector(`.fold[data-id="${i}"]`)?.focus()},close:()=>$('dlg').close(),
+del(){const{k,id}=form,r=S[k].get(id),ks=k==='tasks'?[...kids(id)]:[],nk=ks.length;tryy(async()=>{for(const x of ks)await put(k,{...x,parent:par(r)?.id||''});await drop(k,id)}).then(ok=>{if(ok){$('dlg').close();toast(NAME[k]+' 항목을 삭제했습니다.'+(nk?` 하위 업무 ${nk}건은 한 단계 위로 옮겼습니다.`:''),'되돌리기',()=>tryy(async()=>{await put(k,r);for(const x of ks)await put(k,x)},'되돌렸습니다.'))}})},
+ack:(b,c)=>{const i=info(c);tryy(()=>put('contracts',{...c,ack:i.st!=null?{end:c.end,stage:i.st}:c.ack,ackN:i.an?c.end:c.ackN})).then(ok=>{const nx=c.alarms.find(a=>a<i.d);ok&&toast(nx?`확인했습니다. D-${nx}에 다시 알려 드립니다.`:'확인했습니다.','되돌리기',()=>tryy(()=>put('contracts',c)))})},
+mk:(b,c)=>{const i=info(c),t=now(),m=b.dataset.m,x=m?mdate(c):i.nd&&i.nd>=t?i.nd:c.end;open_('tasks',{title:c.title+(m?' 유지보수 계약 체결':' 갱신·재계약 검토'),owner:c.owner,prio:'높음',cat:'구매',due:x>=t?x:t,memo:`${c.vendor?'거래처: '+c.vendor+'\n':''}${m?'유지보수 필요 시작일: '+mdate(c):'만료일: '+c.end}`})},
+mkm:(b,c)=>{const st=mdate(c);open_('contracts',{title:(c.title.replace(/\s*(구축|개발)?\s*(계약|사업|용역)?$/,'')||c.title)+' 유지보수',vendor:c.vendor,cat:'유지보수',type:'기간 계약',start:st,end:add(addM(st,12),-1),owner:c.owner,contact:c.contact,alarms:[90,30,7],memo:'구축 계약: '+c.title,prev:c.id})},
+nom:(b,c)=>tryy(()=>put('contracts',{...c,mt:'필요 없음'})).then(ok=>ok&&toast('유지보수 계약 알람을 껐습니다.','되돌리기',()=>tryy(()=>put('contracts',c)))),
+fin:(b,c)=>tryy(()=>put('contracts',{...c,closed:true})).then(ok=>ok&&toast(need(c)?'종료했습니다. 유지보수 계약은 등록할 때까지 따로 알려 드립니다.':'계약을 종료했습니다.','되돌리기',()=>tryy(()=>put('contracts',c)))),
+renew:(b,c)=>{const s=add(c.end,1);let e=addM(c.end,12);if(c.start){let n=0;for(let m=1;m<=120;m++)if(addM(c.start,m)===s){n=m;break}e=n?add(addM(s,n),-1):add(s,diff(c.end,c.start))}open_('contracts',{...c,start:s,end:e},'renew')},
+mon:b=>{const n=+b.dataset.n;if(n)cm=addM(cm,n);else{sel=now();cm=sel.slice(0,8)+'01'}V.calendar()},
+day:b=>{sel=b.dataset.id;if(sel.slice(0,7)!==cm.slice(0,7))cm=sel.slice(0,8)+'01';V.calendar();document.querySelector(`[data-act=day][data-id="${sel}"]`)?.focus()},
+json:async()=>{const j=pack();if(await file(j[0]+'.json',j[1]))sent()},
+share:async()=>{const j=pack(),n=j[0]+(shareable(j[0]+'.json',j[1])?'.json':'.txt');if(await send(n,j[1]))sent()},
+csv:b=>file(`${NAME[b.dataset.k]}목록_${stamp()}.csv`,csv(b.dataset.k)),
+ics(){const[n,s]=ics();n?file(`계약알람_${stamp()}.ics`,s,`알람 ${n}건을 내보냈습니다.`):toast('앞으로 다가올 계약 알람이 없습니다.')},
+merge:()=>imp&&run(imp.merge,imp.rm),
+repl:b=>{if(b.dataset.ok){const keep=new Set(imp.all.map(([k,r])=>k+r.id));run(imp.all,KINDS.flatMap(k=>vals(k).filter(r=>!keep.has(k+r.id)).map(r=>[k,r.id,0])))}else{b.dataset.ok=1;b.textContent='이 기기 내용을 지우고 바꾸기'}},
+impx(){imp=null;$('prev').hidden=true;$('file').value=''},
+demo,demoend(){[mode,ready]=form0;S=real;real=null;say('');render()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.k,id=b.dataset.id,r=k&&id?S[k].get(id):null;if(k&&id&&!r)return toast('이미 삭제된 항목입니다.');A[b.dataset.act](b,r)});
+const move=(id,s)=>{const r=S.tasks.get(id);if(r&&r.status!==s)tryy(()=>put('tasks',{...r,status:s,doneAt:s==='완료'?now():''}),`상태를 바꿨습니다: ${s}`).then(ok=>ok||render())};
+$('tasks').addEventListener('change',e=>{const d=e.target.dataset;if(d.mv)move(d.mv,e.target.value);if(d.pd){const r=S.tasks.get(d.t),c=e.target.checked;if(r)tryy(()=>put('tasks',{...r,plans:r.plans.map(p=>p.id===d.pd?{...p,done:c?now():'',upd:Date.now()}:p)}),c?'계획을 완료했습니다.':'완료를 취소했습니다.').then(ok=>ok||render())}});
+let drag=null;$('board').addEventListener('dragstart',e=>{const c=e.target.closest?.('.tk');if(c){drag=c.dataset.id;e.dataTransfer.setData('text/plain',drag)}});
+$('board').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(drag&&c){e.preventDefault();for(const x of document.querySelectorAll('.col'))x.classList.toggle('over',x===c)}});
+$('board').addEventListener('drop',e=>{const c=e.target.closest('.col');if(drag&&c){e.preventDefault();move(drag,c.dataset.s)}});
+$('board').addEventListener('dragend',()=>{drag=null;for(const x of document.querySelectorAll('.over'))x.classList.remove('over')});
+for(const i of['tq','to','ts'])$(i).addEventListener('input',()=>V.tasks());for(const i of['cq','cs'])$(i).addEventListener('input',()=>V.contracts());
+let seen=now();const roll=()=>{if(seen!==now()){seen=now();render()}};setInterval(roll,60000);document.addEventListener('visibilitychange',roll);
+// 새 버전으로 바뀔 때 입력 중이던 내용 유지
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({form:form?{...form,v:read()}:null,q:[$('tq').value,$('cq').value,$('cs').value],cm,sel}));
+const start=d=>{if(d?.q){[$('tq').value,$('cq').value]=d.q;$('cs').value=d.q[2]||'open'}if(d?.cm){cm=d.cm;sel=d.sel}route();boot().then(()=>{const f=d?.form;if(!f)return;let n=0;const w=setInterval(()=>{if(++n>40)clearInterval(w);if(!ready)return;clearInterval(w);const r=f.id?S[f.k].get(f.id):{};if(r&&!form)open_(f.k,r,f.m,f.v)},300)})};
+hot?.ready?hot.ready(start):start(hot?.data);
+// 웹 주소로 열었을 때만: 홈 화면 설치와 오프라인 실행
+if(location.protocol==='https:'||location.hostname==='localhost'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker?.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
